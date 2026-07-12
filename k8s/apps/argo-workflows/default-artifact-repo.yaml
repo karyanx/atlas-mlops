@@ -1,0 +1,21 @@
+# Default artifact repository config referenced by Argo Workflows controller.
+# Workflows that don't specify an artifact repo will use this.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: artifact-repositories
+  namespace: argo
+  annotations:
+    workflows.argoproj.io/default-artifact-repository: default-s3
+data:
+  default-s3: |
+    s3:
+      bucket: data
+      endpoint: minio.minio.svc.cluster.local:9000
+      insecure: true
+      accessKeySecret:
+        name: argo-minio-creds
+        key: accessKey
+      secretKeySecret:
+        name: argo-minio-creds
+        key: secretKey

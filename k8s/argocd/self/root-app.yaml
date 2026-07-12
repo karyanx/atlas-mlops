@@ -1,0 +1,25 @@
+# Root app-of-apps: deploy this one Application and ArgoCD
+# auto-creates all child Applications from the apps/ directory.
+# NOTE: Update repoURL once you push to a remote git repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/PLACEHOLDER/mlops-platform.git
+    targetRevision: main
+    path: k8s/argocd/apps
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

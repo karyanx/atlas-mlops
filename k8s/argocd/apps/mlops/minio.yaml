@@ -1,0 +1,56 @@
+# MinIO — S3-compatible object storage for model artifacts, datasets, logs.
+# Production equivalent: AWS S3 / GCS.
+# Pre-creates buckets: mlflow (experiment artifacts), models (model registry), data (pipeline data)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: minio
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://charts.min.io/
+    chart: minio
+    targetRevision: 5.4.0
+    helm:
+      valuesObject:
+        rootUser: minioadmin
+        rootPassword: minioadmin
+        mode: standalone
+        replicas: 1
+        persistence:
+          enabled: true
+          size: 5Gi
+        resources:
+          requests:
+            memory: 256Mi
+            cpu: 100m
+        consoleIngress:
+          enabled: true
+          ingressClassName: nginx
+          hosts:
+            - minio-console.local
+        ingress:
+          enabled: true
+          ingressClassName: nginx
+          hosts:
+            - minio.local
+        buckets:
+          - name: mlflow
+            policy: none
+          - name: models
+            policy: none
+          - name: data
+            policy: none
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: minio
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,27 @@
+# This file documents the Helm values used for nginx-ingress.
+# Installed via the bootstrap script using:
+#   helm install ingress-nginx ingress-nginx/ingress-nginx
+#
+# We keep values here so ArgoCD can manage it later.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingress-nginx-helm-values
+  namespace: ingress-nginx
+data:
+  values.yaml: |
+    controller:
+      # Required for kind: use hostPort instead of LoadBalancer
+      hostPort:
+        enabled: true
+      service:
+        type: NodePort
+      # Tolerate control-plane taint (kind routes ingress through control-plane)
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Equal"
+          effect: "NoSchedule"
+      nodeSelector:
+        ingress-ready: "true"
+      # Watch all namespaces for Ingress resources
+      watchIngressWithoutClass: true

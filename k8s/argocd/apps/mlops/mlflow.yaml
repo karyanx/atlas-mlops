@@ -1,0 +1,59 @@
+# MLflow — experiment tracking, model registry, artifact store.
+# Backend: SQLite (in-memory for local dev), Artifacts: MinIO S3.
+# Production equivalent: MLflow + PostgreSQL + S3.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mlflow
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://community-charts.github.io/helm-charts
+    chart: mlflow
+    targetRevision: 1.11.2
+    helm:
+      valuesObject:
+        backendStore:
+          databaseMigration: false
+          databaseConnectionCheck: false
+        artifactRoot:
+          proxiedArtifactStorage: true
+          s3:
+            enabled: true
+            bucket: mlflow
+            awsAccessKeyId: minioadmin
+            awsSecretAccessKey: minioadmin
+        extraEnvVars:
+          MLFLOW_S3_ENDPOINT_URL: "http://minio.minio.svc.cluster.local:9000"
+          AWS_DEFAULT_REGION: "us-east-1"
+          WEB_CONCURRENCY: "1"
+        ingress:
+          enabled: true
+          className: nginx
+          hosts:
+            - host: mlflow.local
+              paths:
+                - path: /
+                  pathType: Prefix
+        resources:
+          requests:
+            memory: 512Mi
+            cpu: 200m
+          limits:
+            memory: 2Gi
+            cpu: "1"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mlflow
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,11 @@
+server:
+  extraArgs:
+    - --insecure
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - argocd.local
+configs:
+  params:
+    server.insecure: true
